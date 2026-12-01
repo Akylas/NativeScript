@@ -7,7 +7,7 @@
     "url": "https://github.com/NativeScript/NativeScript.git"
   },
   "dependencies": {
-    "@akylas/nativescript": "*",
+    "@akylas/nativescript": "workspace:*",
     "@nativescript/imagepicker": "*",
     "@nativescript/theme": "*"
   },
