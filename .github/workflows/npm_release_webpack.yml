@@ -1,46 +1,114 @@
 name: '@akylas/nativescript-webpack -> npm'
 
+# Needs a trusted publisher configured on npmjs.com for @akylas/nativescript-webpack:
+# repo Akylas/NativeScript, workflow file npm_release_webpack.yml (no environment).
+
 on:
-  push:
-    branches: [ 'main' ]
-    paths:
-      - 'packages/webpack/**'
+  workflow_dispatch:
+    inputs:
+      release_type:
+        type: choice
+        default: auto
+        description: >-
+          Version bump. auto = from conventional commits. dev = prerelease published
+          under the "next" tag (no commit, tag, changelog or GitHub release).
+        options:
+          - auto
+          - patch
+          - minor
+          - major
+          - dev
+
+permissions:
+  contents: write # push the release commit + tag, create the GitHub release
+  id-token: write # npm trusted publishing (OIDC)
+
+concurrency:
+  group: release-webpack
+  cancel-in-progress: false
 
 env:
-  NPM_TAG: 'next'
+  HUSKY: '0'
+  RELEASE_TYPE: ${{ inputs.release_type }}
 
 jobs:
   release:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
-        with:
-          egress-policy: audit
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
-      - name: Setup
-        run: npm install
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          registry-url: 'https://registry.npmjs.org'
 
-      - name: Generate Version
-        working-directory: packages/webpack
+      # trusted publishing needs npm >= 11.5.1
+      - name: Update npm
+        run: npm install -g npm@latest
+
+      - name: Enable Corepack (yarn)
+        run: corepack enable
+
+      - name: Git identity
         run: |
-          echo NPM_VERSION=$(node -e "console.log(require('./package.json').version);")-$NPM_TAG-$(date +"%m-%d-%Y")-$GITHUB_RUN_ID >> $GITHUB_ENV
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Bump Version
-        working-directory: packages/webpack
-        run: npm version $NPM_VERSION
+      # dist/packages/core is a yarn workspace but dist is not committed: seed it so the lockfile resolves
+      - name: Seed core workspace
+        run: mkdir -p dist/packages/core && cp packages/core/package.json dist/packages/core/package.json
 
-      - name: Build @akylas/nativescript-webpack
-        run: npm run run webpack:build
+      - name: Install dependencies
+        run: yarn install --immutable --mode=skip-build
 
-      - name: Publish @akylas/nativescript-webpack
-        working-directory: dist/packages/webpack5
+      # without a previous tag standard-version would build the changelog from the whole history
+      - name: Check release baseline tag
+        if: inputs.release_type != 'dev'
+        run: |
+          if [ -z "$(git tag --list '@akylas/nativescript-webpack@*')" ]; then
+            echo "::error::No @akylas/nativescript-webpack@<version> tag found. Tag the last published version first."
+            exit 1
+          fi
+
+      - name: Bump version and changelog
+        if: inputs.release_type != 'dev'
+        working-directory: packages/webpack5
+        run: |
+          if [ "$RELEASE_TYPE" = auto ]; then
+            npx standard-version --tag-prefix '@akylas/nativescript-webpack@'
+          else
+            npx standard-version --tag-prefix '@akylas/nativescript-webpack@' --release-as "$RELEASE_TYPE"
+          fi
+
+      - name: Set dev version
+        if: inputs.release_type == 'dev'
+        working-directory: packages/webpack5
+        run: |
+          NEXT=$(node -p "const [major, minor, patch] = require('./package.json').version.split('-')[0].split('.'); major + '.' + minor + '.' + (Number(patch) + 1)")
+          npm pkg set version="$NEXT-dev.$(date -u +%Y%m%d).$GITHUB_RUN_ID"
+
+      - name: Build webpack
+        run: npm run webpack:build
+
+      - name: Publish to npm
+        working-directory: packages/webpack5
+        run: npm publish --provenance --access public --tag "$NPM_TAG"
         env:
-          NPM_TOKEN: ${{ secrets.NPM_PUBLISH_TOKEN }}
+          NPM_TAG: ${{ inputs.release_type == 'dev' && 'next' || 'latest' }}
+
+      - name: Push release commit and tag
+        if: inputs.release_type != 'dev'
+        run: git push origin "HEAD:${GITHUB_REF_NAME}" --follow-tags
+
+      - name: Create GitHub release
+        if: inputs.release_type != 'dev'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ../../.npmrc
-          echo "Publishing @akylas/nativescript-webpack@$NPM_VERSION to NPM with tag $NPM_TAG..."
-          npm publish --tag $NPM_TAG --dry-run
+          VERSION=$(node -p "require('./packages/webpack5/package.json').version")
+          # first version section of the changelog, without its heading
+          awk '/^##+ \[?[0-9]/{n++} n==1' packages/webpack5/CHANGELOG.md | tail -n +2 > release-notes.md
+          gh release create "@akylas/nativescript-webpack@$VERSION" --verify-tag \
+            --title "@akylas/nativescript-webpack $VERSION" --notes-file release-notes.md

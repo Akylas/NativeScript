@@ -1,7 +1,7 @@
-name: '@nativescript/core -> npm'
-permissions:
-  contents: read
-  pull-requests: write
+name: '@akylas/nativescript -> npm'
+
+# Needs a trusted publisher configured on npmjs.com for @akylas/nativescript:
+# repo Akylas/NativeScript, workflow file npm_release_core.yml (no environment).
 
 on:
   workflow_dispatch:
@@ -9,84 +9,96 @@ on:
       release_type:
         type: choice
         default: auto
-        description: What kind of version upgrade
-        options: 
-        - auto
-        - patch
-        - minor
-        - major
-        - none
+        description: >-
+          Version bump. auto = from conventional commits. dev = prerelease published
+          under the "next" tag (no commit, tag, changelog or GitHub release).
+        options:
+          - auto
+          - patch
+          - minor
+          - major
+          - dev
 
+permissions:
+  contents: write # push the release commit + tag, create the GitHub release
+  id-token: write # npm trusted publishing (OIDC)
+
+concurrency:
+  group: release-core
+  cancel-in-progress: false
+
+env:
+  HUSKY: '0'
+  RELEASE_TYPE: ${{ inputs.release_type }}
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@f4a75cfd619ee5ce8d5b864b0d183aff3c69b55a # v2.13.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          egress-policy: audit
+          fetch-depth: 0
 
-      - name: Checkout repository
-        uses: actions/checkout@ee0669bd1cc54295c223e0bb666b733df41de1c5 # v2.7.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          fetch-depth: "0"
-          submodules: true
-
-      - name: setup node
-        uses: actions/setup-node@v4
-        with:
-          node-version: lts/*
+          node-version: 24
           registry-url: 'https://registry.npmjs.org'
-      
-      - uses: oNaiPs/secrets-to-env-action@v1
-        with:
-          secrets: ${{ toJSON(secrets) }}
 
-      - uses: oleksiyrudenko/gha-git-credentials@8bb1fe6d543b2233ef1856cd3b0181f5abbd4d6a # v2.1.2
-        with:
-          token: '${{ secrets.GITHUB_TOKEN }}'
-          name: Martin Guillon
-          email: dev@akylas.fr
-      
-      - name: "NPM Identity"
+      # trusted publishing needs npm >= 11.5.1
+      - name: Update npm
+        run: npm install -g npm@latest
+
+      - name: Enable Corepack (yarn)
+        run: corepack enable
+
+      - name: Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # dist/packages/core is a yarn workspace but dist is not committed: seed it so the lockfile resolves
+      - name: Seed core workspace
+        run: mkdir -p dist/packages/core && cp packages/core/package.json dist/packages/core/package.json
+
+      - name: Install dependencies
+        run: yarn install --immutable --mode=skip-build
+
+      - name: Bump version and changelog
+        if: inputs.release_type != 'dev'
+        run: |
+          if [ "$RELEASE_TYPE" = auto ]; then
+            npm run core:changelog --
+          else
+            npm run core:changelog -- --release-as "$RELEASE_TYPE"
+          fi
+
+      - name: Set dev version
+        if: inputs.release_type == 'dev'
+        working-directory: packages/core
+        run: |
+          NEXT=$(node -p "const [major, minor, patch] = require('./package.json').version.split('-')[0].split('.'); major + '.' + minor + '.' + (Number(patch) + 1)")
+          npm pkg set version="$NEXT-dev.$(date -u +%Y%m%d).$GITHUB_RUN_ID"
+
+      - name: Build core
+        run: npm run core:build.full
+
+      - name: Publish to npm
+        working-directory: dist/packages/core
+        run: npm publish --provenance --access public --tag "$NPM_TAG"
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          echo "//registry.npmjs.org/:_authToken=$NPM_TOKEN" > .npmrc
+          NPM_TAG: ${{ inputs.release_type == 'dev' && 'next' || 'latest' }}
 
-      - name: Enable CorePack
-        run: |
-          corepack enable 
-          yarn config get globalFolder # the yarn command will ensure the correct yarn version is downloaded and installed
+      - name: Push release commit and tag
+        if: inputs.release_type != 'dev'
+        run: git push origin "HEAD:${GITHUB_REF_NAME}" --follow-tags
 
-      - name: Get yarn cache directory path
-        id: yarn-cache-dir-path
-        run: echo "::set-output name=dir::$(yarn config get globalFolder)"
-
-      - name: Install deps
-        uses: bahmutov/npm-install@v1
-        with:
-          install-command: yarn install --silent
-        env: 
-          YARN_ENABLE_IMMUTABLE_INSTALLS: false
-  
-
-      - name: bump release auto
-        if: github.event.inputs.release_type == 'auto' 
-        run: |
-          npm run core:changelog --
-
-      - name: publish
-        if: github.event.inputs.release_type != 'auto' && github.event.inputs.release_type != 'none'
-        run: |
-          npm run core:changelog -- --release-as ${{ github.event.inputs.release_type }}
-
-      - name: publish
-        run: |
-          npm run core:publish -- --no-verify-access --no-private --no-commit-hooks --force-publish --yes
-          git push --tags
+      - name: Create GitHub release
+        if: inputs.release_type != 'dev'
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./packages/core/package.json').version")
+          # first version section of the changelog, without its heading
+          awk '/^##+ \[?[0-9]/{n++} n==1' packages/core/CHANGELOG.md | tail -n +2 > release-notes.md
+          gh release create "@akylas/nativescript@$VERSION" --verify-tag \
+            --title "@akylas/nativescript $VERSION" --notes-file release-notes.md
