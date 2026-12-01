@@ -69,7 +69,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@akylas/nativescript@workspace:*, @akylas/nativescript@workspace:dist/packages/core":
+"@akylas/nativescript@workspace:*, @akylas/nativescript@workspace:dist/packages/core, @nativescript/core@npm:@akylas/nativescript@*":
   version: 0.0.0-use.local
   resolution: "@akylas/nativescript@workspace:dist/packages/core"
   dependencies:
@@ -9629,9 +9629,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "automated-90a42a@workspace:apps/automated"
   dependencies:
-    "@akylas/nativescript": "workspace:*"
     "@akylas/nativescript-webpack": "workspace:*"
     "@nativescript/android-quickjs-ng": "npm:9.0.0-alpha.5"
+    "@nativescript/core": "npm:@akylas/nativescript@*"
     "@nativescript/ios": "npm:*"
     "@nativescript/theme": "npm:*"
     "@nativescript/visionos": "npm:*"

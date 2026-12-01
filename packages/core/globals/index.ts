@@ -330,9 +330,8 @@ if (!global.NativeScriptHasPolyfilled) {
 		global.registerModule('text', () => text);
 		installPolyfills('text', ['TextDecoder', 'TextEncoder']);
 
-		// TODO: fix this. This is currently being polyfilled by the polyfill-xhr.ts
-		// global.registerModule('xhr', () => xhrImpl);
-		// installPolyfills('xhr', ['XMLHttpRequest', 'FormData', 'Blob', 'File', 'FileReader']);
+		global.registerModule('xhr', () => xhrImpl);
+		installPolyfills('xhr', ['XMLHttpRequest', 'FormData', 'Blob', 'File', 'FileReader']);
 
 		global.registerModule('fetch', () => fetchPolyfill);
 		installPolyfills('fetch', ['fetch', 'Headers', 'Request', 'Response']);
