@@ -9,7 +9,7 @@
 	"bin": "dist/bin/index.js",
 	"license": "Apache-2.0",
 	"scripts": {
-		"build": "tsc --project tsconfig.lib.json",
+		"build": "tsc --project tsconfig.lib.json && npm run copy-stubs",
 		"test": "jest",
 		"copy-stubs": "mkdirp dist/stubs && cp -R src/stubs/* dist/stubs"
 	},
