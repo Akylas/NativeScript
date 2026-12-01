@@ -485,7 +485,7 @@ export class Frame extends FrameBase {
 			// so that we can set the current entry
 			// it only needs to be done on the return transition
 			if (entry.returnTransitionListener) {
-				entry.returnTransitionListener.backEntry = new WeakRef(backstackEntry);
+				entry.returnTransitionListener.listener.backEntry = new WeakRef(backstackEntry);
 			}
 
 			// we only hide the fragment to fix some black blick issues with GLSurfaceView and GLTextureView
@@ -969,7 +969,7 @@ export class ActivityCallbacksImplementation implements AndroidActivityCallbacks
 	@profile
 	public onSaveInstanceState(activity: androidx.appcompat.app.AppCompatActivity, outState: android.os.Bundle, superFunc: Function): void {
 		superFunc.call(activity, outState);
-		const rootView = this._rootView;
+		const rootView = this.getRootViewShownBy(activity);
 		if (rootView instanceof Frame) {
 			outState.putInt(INTENT_EXTRA, rootView.android.frameId);
 			rootView._saveFragmentsState();
@@ -1014,6 +1014,10 @@ export class ActivityCallbacksImplementation implements AndroidActivityCallbacks
 		}
 
 		const rootView = this._rootView;
+		if (rootView && rootView._context !== activity && !isEmbedded()) {
+			this.setActivityContent(activity, null, false);
+		}
+
 		if (rootView && !rootView.isLoaded && !isEmbedded()) {
 			rootView.callLoaded();
 		}
@@ -1027,7 +1031,7 @@ export class ActivityCallbacksImplementation implements AndroidActivityCallbacks
 			Trace.write('NativeScriptActivity.onStop();', Trace.categories.NativeLifecycle);
 		}
 
-		const rootView = this._rootView;
+		const rootView = this.getRootViewShownBy(activity);
 		if (rootView && rootView.isLoaded && !isEmbedded()) {
 			rootView.callUnloaded();
 		}
@@ -1058,7 +1062,7 @@ export class ActivityCallbacksImplementation implements AndroidActivityCallbacks
 				Trace.write('NativeScriptActivity.onDestroy();', Trace.categories.NativeLifecycle);
 			}
 
-			const rootView = this._rootView;
+			const rootView = this.getRootViewShownBy(activity);
 			if (rootView) {
 				rootView._tearDownUI(true);
 			}
@@ -1192,6 +1196,10 @@ export class ActivityCallbacksImplementation implements AndroidActivityCallbacks
 		}
 
 		Application.android.notify(resultArgs);
+	}
+
+	private getRootViewShownBy(activity: any): View | undefined {
+		return this._rootView?._context === activity ? this._rootView : undefined;
 	}
 
 	public resetActivityContent(activity: androidx.appcompat.app.AppCompatActivity, view?: View): void {
