@@ -9625,6 +9625,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"automated-90a42a@workspace:apps/automated":
+  version: 0.0.0-use.local
+  resolution: "automated-90a42a@workspace:apps/automated"
+  dependencies:
+    "@akylas/nativescript": "workspace:*"
+    "@nativescript/android-quickjs-ng": "npm:9.0.0-alpha.5"
+    "@nativescript/core": "npm:*"
+    "@nativescript/ios": "npm:*"
+    "@nativescript/theme": "npm:*"
+    "@nativescript/visionos": "npm:*"
+    "@nativescript/vite": "npm:*"
+    "@nativescript/webpack": "npm:*"
+    circular-dependency-plugin: "npm:^5.2.2"
+    typescript: "npm:~5.8.0"
+  languageName: unknown
+  linkType: soft
+
 "autoprefixer@npm:10.4.21":
   version: 10.4.21
   resolution: "autoprefixer@npm:10.4.21"
@@ -10427,6 +10444,15 @@ __metadata:
   version: 4.5.0
   resolution: "ci-info@npm:4.5.0"
   checksum: 10/7c2878b08b0d4ae0782eb8be6463710f18c0dc956dfa8f2011e4a84263a7c01496b982885bc683a455831b5244d4d4555e152b691ace73a1670cba6e98c2a76e
+  languageName: node
+  linkType: hard
+
+"circular-dependency-plugin@npm:^5.2.2":
+  version: 5.2.2
+  resolution: "circular-dependency-plugin@npm:5.2.2"
+  peerDependencies:
+    webpack: ">=4.0.1"
+  checksum: 10/d1a51e7f86e72d9e7a08c47234511cc7a5c3050781c2d6dcc77c0b22214f94f272702488c952e59b2af589c67944160ad1c9c0b7b3e0d4f89222f2a27ebf085e
   languageName: node
   linkType: hard
 
