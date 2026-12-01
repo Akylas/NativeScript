@@ -7,7 +7,7 @@
     "url": "https://github.com/Akylas/NativeScript.git"
   },
   "dependencies": {
-    "@akylas/nativescript": "workspace:*",
+    "@nativescript/core": "npm:@akylas/nativescript@*",
     "@nativescript/theme": "*"
   },
   "devDependencies": {

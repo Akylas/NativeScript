@@ -2,7 +2,6 @@ import { NativeScriptConfig } from '@nativescript/core';
 
 export default {
 	id: 'org.nativescript.UnitTestApp',
-	corePackageName: '@akylas/nativescript',
 	webpackPackageName: '@akylas/nativescript-webpack',
 	appPath: 'src',
 	appResourcesPath: '../../tools/assets/App_Resources',
