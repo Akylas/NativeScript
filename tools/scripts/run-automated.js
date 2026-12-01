@@ -59,6 +59,11 @@ stdout.on('data', data => {
 	healthCheck();
 	const line = data.toString();
 
+	if(line.includes('Error in action chain')) {
+		console.log('ns failed before the tests completed')
+		exit(1)
+	}
+
 	// start buffering lines when tests are complete
 	if(lineBuffer.length || line.includes('=== ALL TESTS COMPLETE ===')) {
 		lineBuffer.push(line)

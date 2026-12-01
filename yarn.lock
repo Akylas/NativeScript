@@ -5,7 +5,7 @@ __metadata:
   version: 8
   cacheKey: 10
 
-"@akylas/nativescript-webpack@workspace:packages/webpack5":
+"@akylas/nativescript-webpack@workspace:packages/webpack5, @nativescript/webpack@npm:@akylas/nativescript-webpack@5.0.41":
   version: 0.0.0-use.local
   resolution: "@akylas/nativescript-webpack@workspace:packages/webpack5"
   dependencies:
@@ -9636,7 +9636,7 @@ __metadata:
     "@nativescript/theme": "npm:*"
     "@nativescript/visionos": "npm:*"
     "@nativescript/vite": "npm:*"
-    "@nativescript/webpack": "npm:*"
+    "@nativescript/webpack": "npm:@akylas/nativescript-webpack@5.0.41"
     circular-dependency-plugin: "npm:^5.2.2"
     typescript: "npm:~5.8.0"
   languageName: unknown
