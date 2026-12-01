@@ -3,8 +3,8 @@
 	"compilerOptions": {
 		"diagnostics": false,
 		"paths": {
-			"@nativescript/core": ["@akylas/nativescript"],
-			"@nativescript/core/*": ["@akylas/nativescript/*"],
+			"@nativescript/core": ["../../dist/packages/core"],
+			"@nativescript/core/*": ["../../dist/packages/core/*"],
 			"~/*": ["./src/*"]
 		}
 	}

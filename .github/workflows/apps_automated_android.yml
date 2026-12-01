@@ -71,4 +71,4 @@ jobs:
         with:
           api-level: 35
           arch: x86_64
-          script: node tools/scripts/run-automated.js android
+          script: node tools/scripts/run-automated.js android || { adb logcat -d | grep -E 'JS|TNS|AndroidRuntime|FATAL|UnitTestApp|System.err' | tail -200 ; exit 1; }
