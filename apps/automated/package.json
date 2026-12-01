@@ -11,12 +11,11 @@
     "@nativescript/theme": "*"
   },
   "devDependencies": {
+    "@akylas/nativescript-webpack": "workspace:*",
     "@nativescript/android-quickjs-ng": "9.0.0-alpha.5",
-    "@nativescript/core": "*",
     "@nativescript/ios": "*",
     "@nativescript/visionos": "*",
     "@nativescript/vite": "*",
-    "@nativescript/webpack": "npm:@akylas/nativescript-webpack@5.0.41",
     "circular-dependency-plugin": "^5.2.2",
     "typescript": "~5.8.0"
   },
