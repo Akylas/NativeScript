@@ -5,34 +5,10 @@ import { isNumber } from '../../utils/types';
 import { Transition } from '.';
 import { getRectFromProps, SharedTransition, SharedTransitionAnimationType, SharedTransitionEventData, SharedTransitionState } from './shared-transition';
 import type { SharedElementTransitionContext } from './shared-transition';
-import { ImageSource } from '../../image-source';
-import { ContentView } from '../content-view';
-import { GridLayout } from '../layouts/grid-layout';
 import { Screen } from '../../platform/screen';
 import { ExpandedEntry } from '../frame/fragment.transitions.android';
-import { android as androidUtils } from '../../utils/native-helper';
 import { _resolveAnimationCurve } from '../animation';
 import lazy from '../../utils/lazy';
-// import { Image } from '../image';
-
-@NativeClass
-class SnapshotViewGroup extends android.view.ViewGroup {
-	constructor(context: android.content.Context) {
-		super(context);
-		return global.__native(this);
-	}
-	public onMeasure(): void {
-		this.setMeasuredDimension(0, 0);
-	}
-	public onLayout(): void {
-		//
-	}
-}
-class ContentViewSnapshot extends ContentView {
-	createNativeView() {
-		return new SnapshotViewGroup(this._context);
-	}
-}
 
 // Material "standard" easing (FastOutSlowIn). Overridable with the `curve` of the PageTransition or of pageEnd/pageReturn.
 const defaultCurve = lazy(() => (<any>androidx).core.view.animation.PathInterpolatorCompat.create(0.4, 0, 0.2, 1) as android.view.animation.Interpolator);
@@ -458,30 +434,4 @@ export class PageTransition extends Transition {
 			(v.nativeViewProtected as android.view.View).setTransitionAlpha(1);
 		});
 	}
-}
-
-function renderToImageSource(hostView: View): ImageSource {
-	const bitmap = android.graphics.Bitmap.createBitmap(hostView.android.getWidth(), hostView.android.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
-	const canvas = new android.graphics.Canvas(bitmap);
-	// ensure we start with a blank transparent canvas
-	canvas.drawARGB(0, 0, 0, 0);
-	hostView.android.draw(canvas);
-	return new ImageSource(bitmap);
-}
-
-function loadViewInBackground(view: View) {
-	const hiddenHost = new ContentViewSnapshot();
-	const hostView = new GridLayout(); // use a host view to ensure margins are respected
-	hiddenHost.content = hostView;
-	hiddenHost.visibility = 'collapse';
-	hostView.addChild(view);
-	hiddenHost._setupAsRootView(androidUtils.getApplicationContext());
-	hiddenHost.callLoaded();
-
-	androidUtils.getCurrentActivity().addContentView(hiddenHost.android, new android.view.ViewGroup.LayoutParams(0, 0));
-
-	return {
-		hiddenHost,
-		hostView,
-	};
 }
