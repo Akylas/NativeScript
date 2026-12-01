@@ -3,6 +3,7 @@ const webpack = require("@akylas/nativescript-webpack");
 const CircularDependencyPlugin = require('circular-dependency-plugin');
 
 module.exports = (env) => {
+	webpack.useConfig('typescript');
 	webpack.init(env);
 
 	webpack.Utils.addCopyRule('ui/web-view/*.html');
