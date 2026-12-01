@@ -16,7 +16,7 @@
     "@nativescript/ios": "*",
     "@nativescript/visionos": "*",
     "@nativescript/vite": "*",
-    "@nativescript/webpack": "*",
+    "@nativescript/webpack": "npm:@akylas/nativescript-webpack@5.0.41",
     "circular-dependency-plugin": "^5.2.2",
     "typescript": "~5.8.0"
   },
