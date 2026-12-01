@@ -5,7 +5,7 @@ __metadata:
   version: 8
   cacheKey: 10
 
-"@akylas/nativescript-webpack@workspace:packages/webpack5, @nativescript/webpack@npm:@akylas/nativescript-webpack@5.0.41":
+"@akylas/nativescript-webpack@workspace:*, @akylas/nativescript-webpack@workspace:packages/webpack5":
   version: 0.0.0-use.local
   resolution: "@akylas/nativescript-webpack@workspace:packages/webpack5"
   dependencies:
@@ -9630,13 +9630,12 @@ __metadata:
   resolution: "automated-90a42a@workspace:apps/automated"
   dependencies:
     "@akylas/nativescript": "workspace:*"
+    "@akylas/nativescript-webpack": "workspace:*"
     "@nativescript/android-quickjs-ng": "npm:9.0.0-alpha.5"
-    "@nativescript/core": "npm:*"
     "@nativescript/ios": "npm:*"
     "@nativescript/theme": "npm:*"
     "@nativescript/visionos": "npm:*"
     "@nativescript/vite": "npm:*"
-    "@nativescript/webpack": "npm:@akylas/nativescript-webpack@5.0.41"
     circular-dependency-plugin: "npm:^5.2.2"
     typescript: "npm:~5.8.0"
   languageName: unknown

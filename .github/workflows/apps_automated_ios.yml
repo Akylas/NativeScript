@@ -33,7 +33,7 @@ jobs:
 
       - name: Install NativeScript
         run: |
-          npm i -g nativescript --ignore-scripts
+          npm i -g @akylas/nativescript-cli --ignore-scripts
           ns usage-reporting disable
           ns error-reporting disable
           # ns doctor
@@ -49,7 +49,7 @@ jobs:
       - name: Build core
         run: yarn core:build
 
-      # @nativescript/webpack resolves to the packages/webpack5 workspace, which needs its dist
+      # the automated app uses the packages/webpack5 workspace, which needs its dist
       - name: Build webpack
         run: yarn webpack:build
 

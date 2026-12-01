@@ -1,4 +1,4 @@
-const webpack = require("@nativescript/webpack");
+const webpack = require("@akylas/nativescript-webpack");
 
 const CircularDependencyPlugin = require('circular-dependency-plugin');
 
