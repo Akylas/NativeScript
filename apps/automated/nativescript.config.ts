@@ -10,7 +10,7 @@ export default {
 		v8Flags: '--expose_gc',
 	},
 	cli: {
-		packageManager: 'yarn',
+		packageManager: 'yarn2',
 		additionalPathsToClean: ['.ns-vite-build'],
 	},
 	// bundler: 'vite',
