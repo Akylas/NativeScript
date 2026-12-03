@@ -2,6 +2,36 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.1.5](https://github.com/Akylas/NativeScript/compare/@akylas/nativescript@9.1.4...@akylas/nativescript@9.1.5) (2026-12-03)
+
+
+### Features
+
+* **core:** stronger types, iOS fixes, and opt-in hooks for cli extensions ([#11682](https://github.com/Akylas/NativeScript/issues/11682)) ([adbe443](https://github.com/Akylas/NativeScript/commit/adbe4434bacdde91d53b6d4d9cf51b308f869e09))
+
+
+### Bug Fixes
+
+* **android:** gesture single tap incorrect event data ([#11632](https://github.com/Akylas/NativeScript/issues/11632)) ([4da2b28](https://github.com/Akylas/NativeScript/commit/4da2b2823b6111a10d3b57290c4c1bef3e0a7154))
+* **android:** hold Button and ActionBar from their native listeners weakly ([#11658](https://github.com/Akylas/NativeScript/issues/11658)) ([8a6f0ca](https://github.com/Akylas/NativeScript/commit/8a6f0ca8e5abcf6998d52e5e648e1feb3ffc318c))
+* **android:** hold the SegmentedBar from its tab content factory weakly ([#11657](https://github.com/Akylas/NativeScript/issues/11657)) ([a383359](https://github.com/Akylas/NativeScript/commit/a3833596f1634e618dd9e1b73637e3bb5000c062))
+* **android:** hold the TextBase from its text transformation weakly ([#11662](https://github.com/Akylas/NativeScript/issues/11662)) ([4f92046](https://github.com/Akylas/NativeScript/commit/4f92046eaf6982e60373c18fdb421d9c3ed0094d))
+* **android:** keep read-only text selectable ([ebd0462](https://github.com/Akylas/NativeScript/commit/ebd04620e054fb125e0f70afb5f45e2c1ab79c3c))
+* **android:** keep TabView and ListPicker child views off their native views ([#11661](https://github.com/Akylas/NativeScript/issues/11661)) ([e84973f](https://github.com/Akylas/NativeScript/commit/e84973f86fe6ab76a33ddc6540186cd93d661d4e))
+* **android:** keep the ListView sticky header layout listener out of a cycle ([#11660](https://github.com/Akylas/NativeScript/issues/11660)) ([40033eb](https://github.com/Akylas/NativeScript/commit/40033ebbf7ad901a248b085285b954e2b69a7ee1))
+* **android:** keep the root view when an activity replaces another ([#11624](https://github.com/Akylas/NativeScript/issues/11624)) ([da4b9ee](https://github.com/Akylas/NativeScript/commit/da4b9ee9f3c5ac1626a4b024e6ed1d443e5e112f)), closes [#11615](https://github.com/Akylas/NativeScript/issues/11615)
+* **android:** stop fragment transition listeners from holding their transition ([#11656](https://github.com/Akylas/NativeScript/issues/11656)) ([3174240](https://github.com/Akylas/NativeScript/commit/3174240b14041c13b6d3f68217e3bf4877868d80)), closes [#11136](https://github.com/Akylas/NativeScript/issues/11136)
+* **android:** stop the setInterval runnable from capturing itself ([#11659](https://github.com/Akylas/NativeScript/issues/11659)) ([1fd6bea](https://github.com/Akylas/NativeScript/commit/1fd6beae905db53dd76f145577fde3d854ac7720))
+* **core:** fire launch again for the first window after exit ([#11573](https://github.com/Akylas/NativeScript/issues/11573)) ([6b0790f](https://github.com/Akylas/NativeScript/commit/6b0790f370037f5c0f495c1b6eb5db8754dbbb76))
+* **core:** keep var() and calc() in local style values current ([#11673](https://github.com/Akylas/NativeScript/issues/11673)) ([cc619c5](https://github.com/Akylas/NativeScript/commit/cc619c5e491ec176eb7193d210115718febfe4fe))
+* **core:** preserve unknown and deprecated media query types ([#11644](https://github.com/Akylas/NativeScript/issues/11644)) ([85830db](https://github.com/Akylas/NativeScript/commit/85830dbf5c3a5bef508691e23cc8d9490fdf2606))
+* **core:** replace previous inline declarations when assigning view.style ([#11672](https://github.com/Akylas/NativeScript/issues/11672)) ([61bf4fe](https://github.com/Akylas/NativeScript/commit/61bf4fe712852a459d257702b9b78f321dbb1b0c))
+* **http:** send typed array, DataView and Blob request bodies ([#11654](https://github.com/Akylas/NativeScript/issues/11654)) ([2241d67](https://github.com/Akylas/NativeScript/commit/2241d67550f98c8d3c4f5ea61a47eb559537326f))
+* **ios:** create the root host without importing the UI stack ([3b91700](https://github.com/Akylas/NativeScript/commit/3b91700cee593aade6cba2bc9d9b0ee075088987))
+* **ios:** don't treat a page covered by navigation as presenting a controller ([#11648](https://github.com/Akylas/NativeScript/issues/11648)) ([53b3c97](https://github.com/Akylas/NativeScript/commit/53b3c97d1f617d3b89983514bd165fd46a829c66))
+* **ios:** pass box shadow to shadow paths during size animations ([#11680](https://github.com/Akylas/NativeScript/issues/11680)) ([e58b67f](https://github.com/Akylas/NativeScript/commit/e58b67f035127bb745915303a7432b7725a94a66)), closes [#10777](https://github.com/Akylas/NativeScript/issues/10777)
+* **ios:** read the system appearance before the window has a root view controller ([42c6ed0](https://github.com/Akylas/NativeScript/commit/42c6ed054ed474f46543d7085a5fadef29f5f9c2))
+
 ### [9.1.4](https://github.com/Akylas/NativeScript/compare/@akylas/nativescript@9.0.24...@akylas/nativescript@9.1.4) (2026-11-18)
 
 
