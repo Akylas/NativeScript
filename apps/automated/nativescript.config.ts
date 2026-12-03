@@ -2,6 +2,7 @@ import { NativeScriptConfig } from '@nativescript/core';
 
 export default {
 	id: 'org.nativescript.UnitTestApp',
+	webpackPackageName: '@akylas/nativescript-webpack',
 	appPath: 'src',
 	appResourcesPath: '../../tools/assets/App_Resources',
 	android: {
@@ -9,7 +10,7 @@ export default {
 		v8Flags: '--expose_gc',
 	},
 	cli: {
-		packageManager: 'yarn',
+		packageManager: 'yarn2',
 		additionalPathsToClean: ['.ns-vite-build'],
 	},
 	// bundler: 'vite',

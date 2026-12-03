@@ -141,6 +141,7 @@
 		"packages/vite",
 		"packages/webpack5",
 		"dist/packages/core",
+		"apps/automated",
 		"apps/toolbox",
 		"apps/ui"
 	]

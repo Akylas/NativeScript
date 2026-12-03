@@ -49,9 +49,20 @@ function healthCheck() {
 	timeout_id = setTimeout(onTimeout, TIMEOUT_MS)
 }
 
+// fail when the cli dies before the tests report (the emulator step would otherwise stay green)
+spawned_process.on('exit', code => {
+	console.log(`ns exited before the tests completed (code ${code})`)
+	process.exit(code || 1)
+})
+
 stdout.on('data', data => {
 	healthCheck();
 	const line = data.toString();
+
+	if(line.includes('Error in action chain')) {
+		console.log('ns failed before the tests completed')
+		exit(1)
+	}
 
 	// start buffering lines when tests are complete
 	if(lineBuffer.length || line.includes('=== ALL TESTS COMPLETE ===')) {
