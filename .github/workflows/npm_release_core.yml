@@ -84,7 +84,7 @@ jobs:
 
       - name: Publish to npm
         working-directory: dist/packages/core
-        run: npm publish --provenance --access public --tag "$NPM_TAG"
+        run: npm publish --provenance --access public --tag "$NPM_TAG" --loglevel verbose
         env:
           NPM_TAG: ${{ inputs.release_type == 'dev' && 'next' || 'latest' }}
 
