@@ -32,7 +32,7 @@ jobs:
 
       - name: Install NativeScript
         run: |
-          npm i -g nativescript --ignore-scripts
+          npm i -g @akylas/nativescript-cli --ignore-scripts
           ns usage-reporting disable
           ns error-reporting disable
           # ns doctor
@@ -47,6 +47,10 @@ jobs:
 
       - name: Build core
         run: yarn core:build
+
+      # the automated app uses the packages/webpack5 workspace, which needs its dist
+      - name: Build webpack
+        run: yarn webpack:build
 
       - name: Start iOS Simulator
         uses: futureware-tech/simulator-action@c768f52966d5f70335ec77881f9806b24a52f80e # v6
