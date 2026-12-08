@@ -427,6 +427,8 @@ const BroadcastReceiver = lazy(() => {
 		constructor(onReceiveCallback: (context: android.content.Context, intent: android.content.Intent) => void) {
 			super();
 			this._onReceiveCallback = onReceiveCallback;
+
+			return global.__native(this);
 		}
 
 		public onReceive(context: android.content.Context, intent: android.content.Intent) {

@@ -71,6 +71,8 @@ function initializeMenuItemClickListener(): void {
 		constructor(owner: ActionBar) {
 			super();
 			this.owner = new WeakRef(owner);
+
+			return global.__native(this);
 		}
 
 		onMenuItemClick(item: android.view.MenuItem): boolean {
