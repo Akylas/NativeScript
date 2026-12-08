@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.1.6](https://github.com/Akylas/NativeScript/compare/@akylas/nativescript@9.1.5...@akylas/nativescript@9.1.6) (2026-12-08)
+
 ### [9.1.5](https://github.com/Akylas/NativeScript/compare/@akylas/nativescript@9.1.4...@akylas/nativescript@9.1.5) (2026-12-03)
 
 
