@@ -48,6 +48,8 @@ function initializeNativeClasses(): void {
 	class TabChangeListenerImpl extends java.lang.Object implements android.widget.TabHost.OnTabChangeListener {
 		constructor(public owner: SegmentedBar) {
 			super();
+
+			return global.__native(this);
 		}
 
 		onTabChanged(id: string): void {
@@ -73,6 +75,8 @@ function initializeNativeClasses(): void {
 		constructor(owner: SegmentedBar) {
 			super();
 			this.owner = new WeakRef(owner);
+
+			return global.__native(this);
 		}
 
 		createTabContent(tag: string): android.view.View {
@@ -95,6 +99,8 @@ function initializeNativeClasses(): void {
 	class TabHostImpl extends android.widget.TabHost {
 		constructor(context: android.content.Context, attrs: android.util.AttributeSet) {
 			super(context, attrs);
+
+			return global.__native(this);
 		}
 
 		public onAttachedToWindow(): void {

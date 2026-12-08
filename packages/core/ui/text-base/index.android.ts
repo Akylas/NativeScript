@@ -37,6 +37,8 @@ function initializeClickableSpan(): void {
 		constructor(owner: Span) {
 			super();
 			this.owner = new WeakRef(owner);
+
+			return global.__native(this);
 		}
 		onClick(view: android.view.View): void {
 			const owner = this.owner?.get();

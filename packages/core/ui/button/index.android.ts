@@ -32,6 +32,8 @@ function initializeClickListener(): void {
 		constructor(owner: Button) {
 			super();
 			this.owner = new WeakRef(owner);
+
+			return global.__native(this);
 		}
 
 		public onClick(v: android.view.View): void {
