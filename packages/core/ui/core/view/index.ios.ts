@@ -1,5 +1,5 @@
 import type { Point, Position } from './view-interfaces';
-import { ViewCommon, isEnabledProperty, originXProperty, originYProperty, isUserInteractionEnabledProperty, testIDProperty, iosGlassEffectProperty, GlassEffectType, GlassEffectVariant, GlassEffectConfig, statusBarStyleProperty } from './view-common';
+import { ViewCommon, isEnabledProperty, originXProperty, originYProperty, isUserInteractionEnabledProperty, testIDProperty, iosGlassEffectProperty, iosBlurEffectProperty, BlurEffectStyle, GlassEffectType, GlassEffectVariant, GlassEffectConfig, statusBarStyleProperty } from './view-common';
 import { ShowModalOptions, hiddenProperty } from '../view-base';
 import { Trace } from '../../../trace';
 import { layout, ios as iosUtils, getWindow } from '../../../utils';
@@ -24,6 +24,19 @@ export * from './view-common';
 export * from './view-helper';
 // This one can eventually be cleaned up but causes issues with a lot of ui-suite plugins in particular if not exported here
 export * from '../properties';
+
+const blurEffectStyles: Record<BlurEffectStyle, UIBlurEffectStyle> = {
+	'extra-light': UIBlurEffectStyle.ExtraLight,
+	'light': UIBlurEffectStyle.Light,
+	'dark': UIBlurEffectStyle.Dark,
+	'regular': UIBlurEffectStyle.Regular,
+	'prominent': UIBlurEffectStyle.Prominent,
+	'system-ultra-thin-material': UIBlurEffectStyle.SystemUltraThinMaterial,
+	'system-thin-material': UIBlurEffectStyle.SystemThinMaterial,
+	'system-material': UIBlurEffectStyle.SystemMaterial,
+	'system-thick-material': UIBlurEffectStyle.SystemThickMaterial,
+	'system-chrome-material': UIBlurEffectStyle.SystemChromeMaterial,
+};
 
 const PFLAG_FORCE_LAYOUT = 1;
 const PFLAG_MEASURED_DIMENSION_SET = 1 << 1;
@@ -75,6 +88,7 @@ export class View extends ViewCommon {
 	 */
 	private _glassEffectView: UIVisualEffectView;
 	private _glassEffectMeasure: NodeJS.Timeout;
+	private _blurEffectView: UIVisualEffectView;
 
 	get isLayoutRequired(): boolean {
 		return (this._privateFlags & PFLAG_LAYOUT_REQUIRED) === PFLAG_LAYOUT_REQUIRED;
@@ -109,6 +123,7 @@ export class View extends ViewCommon {
 			this.viewController = null;
 		}
 
+		this._blurEffectView = null;
 		this._cachedFrame = null;
 		this._isLaidOut = false;
 	}
@@ -1090,13 +1105,15 @@ export class View extends ViewCommon {
 		if (typeof index !== 'number') {
 			return index;
 		}
-		// The glass effect view is a subview but not a child: it sits at subview
-		// 0, so every child's subview index is one past its child index.
-		const effectView = this._glassEffectView;
-		if (effectView && effectView.superview === this.nativeViewProtected) {
-			return index + 1;
+		// The effect views are subviews but not children: they sit below the
+		// children, so every child's subview index is shifted by their count.
+		let offset = 0;
+		for (const effectView of [this._glassEffectView, this._blurEffectView]) {
+			if (effectView && effectView.superview === this.nativeViewProtected) {
+				offset++;
+			}
 		}
-		return index;
+		return index + offset;
 	}
 
 	[iosGlassEffectProperty.setNative](value: GlassEffectType) {
@@ -1119,7 +1136,7 @@ export class View extends ViewCommon {
 					this._glassEffectMeasure = setTimeout(() => {
 						const size = this.nativeViewProtected.bounds.size;
 						effectView.frame = CGRectMake(0, 0, size.width, size.height);
-						effectView.autoresizingMask = 2;
+						effectView.autoresizingMask = UIViewAutoresizing.FlexibleWidth | UIViewAutoresizing.FlexibleHeight;
 						this.nativeViewProtected.insertSubviewAtIndex(effectView, 0);
 					});
 				},
@@ -1131,6 +1148,31 @@ export class View extends ViewCommon {
 				targetView: this._glassEffectView,
 			});
 		}
+	}
+
+	[iosBlurEffectProperty.setNative](value: BlurEffectStyle) {
+		const nativeView = this.nativeViewProtected;
+		if (!nativeView) {
+			return;
+		}
+		const style = value ? blurEffectStyles[value] : undefined;
+		if (style === undefined) {
+			this._blurEffectView?.removeFromSuperview();
+			this._blurEffectView = null;
+			return;
+		}
+		const effect = UIBlurEffect.effectWithStyle(style);
+		if (this._blurEffectView) {
+			this._blurEffectView.effect = effect;
+			return;
+		}
+		const effectView = UIVisualEffectView.alloc().initWithEffect(effect);
+		// let touches pass to content
+		effectView.userInteractionEnabled = false;
+		effectView.autoresizingMask = UIViewAutoresizing.FlexibleWidth | UIViewAutoresizing.FlexibleHeight;
+		effectView.frame = nativeView.bounds;
+		nativeView.insertSubviewAtIndex(effectView, 0);
+		this._blurEffectView = effectView;
 	}
 
 	[directionProperty.setNative](value: CoreTypes.LayoutDirectionType) {

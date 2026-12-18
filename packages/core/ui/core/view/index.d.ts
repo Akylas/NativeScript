@@ -8,7 +8,7 @@ import { ShadowCSSValues } from '../../styling/css-shadow';
 import { LinearGradient } from '../../styling/linear-gradient';
 import { InheritedProperty, Property } from '../properties';
 import { ShowModalOptions, ViewBase } from '../view-base';
-import { GlassEffectType, ViewCommon } from './view-common';
+import { BlurEffectStyle, GlassEffectType, ViewCommon } from './view-common';
 import type { Point, ShownModallyData, Size } from './view-interfaces';
 import type { NativeWindow } from '../../../native-window';
 
@@ -656,6 +656,13 @@ export abstract class View extends ViewCommon {
 	 * @nsProperty
 	 */
 	iosGlassEffect: GlassEffectType;
+
+	/**
+	 * Set an iOS system blur behind the content of the view. Does nothing on Android.
+	 *
+	 * @nsProperty
+	 */
+	iosBlurEffect: BlurEffectStyle;
 
 	/**
 	 * @nsProperty
