@@ -137,6 +137,10 @@ export abstract class ViewCommon extends ViewBase {
 	 * iOS 26+ Glass
 	 */
 	iosGlassEffect: GlassEffectType;
+	/**
+	 * iOS system blur behind the content
+	 */
+	iosBlurEffect: BlurEffectStyle;
 
 	protected _closeModalCallback: Function;
 	public _manager: any;
@@ -1541,6 +1545,12 @@ export const iosGlassEffectProperty = new Property<ViewCommon, GlassEffectType>(
 	name: 'iosGlassEffect',
 });
 iosGlassEffectProperty.register(ViewCommon);
+
+export type BlurEffectStyle = 'extra-light' | 'light' | 'dark' | 'regular' | 'prominent' | 'system-ultra-thin-material' | 'system-thin-material' | 'system-material' | 'system-thick-material' | 'system-chrome-material';
+export const iosBlurEffectProperty = new Property<ViewCommon, BlurEffectStyle>({
+	name: 'iosBlurEffect',
+});
+iosBlurEffectProperty.register(ViewCommon);
 
 export const visionHoverStyleProperty = new Property<ViewCommon, string | VisionHoverOptions>({
 	name: 'visionHoverStyle',
