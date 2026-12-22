@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.2.1](https://github.com/Akylas/NativeScript/compare/@akylas/nativescript@9.2.0...@akylas/nativescript@9.2.1) (2026-12-22)
+
+
+### Features
+
+* **ios:** keep the glass effect view framed and add iosBlurEffect ([a3ceb01](https://github.com/Akylas/NativeScript/commit/a3ceb01c767cdacd5d78e4291e0095a7dec7b86a))
+
 ## [9.2.0](https://github.com/Akylas/NativeScript/compare/@akylas/nativescript@9.1.6...@akylas/nativescript@9.2.0) (2026-12-14)
 
 
