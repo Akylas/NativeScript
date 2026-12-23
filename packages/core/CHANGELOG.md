@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.2.2](https://github.com/Akylas/NativeScript/compare/@akylas/nativescript@9.2.1...@akylas/nativescript@9.2.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **android:** an accessibilityLabel on a text view is its content description ([5f6e8f0](https://github.com/Akylas/NativeScript/commit/5f6e8f0ffec208a7faf3fb635430439f22a3e647))
+
 ### [9.2.1](https://github.com/Akylas/NativeScript/compare/@akylas/nativescript@9.2.0...@akylas/nativescript@9.2.1) (2026-12-22)
 
 
