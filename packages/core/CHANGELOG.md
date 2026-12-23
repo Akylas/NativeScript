@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.2.3](https://github.com/Akylas/NativeScript/compare/@akylas/nativescript@9.2.2...@akylas/nativescript@9.2.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **android:** a label, value or hint set on a text view is applied as upstream does ([a2e6cd1](https://github.com/Akylas/NativeScript/commit/a2e6cd11c157d8b1875a18f35376e5832ee6e0cd)), closes [#29](https://github.com/Akylas/NativeScript/issues/29)
+
 ### [9.2.2](https://github.com/Akylas/NativeScript/compare/@akylas/nativescript@9.2.1...@akylas/nativescript@9.2.2) (2026-12-23)
 
 
