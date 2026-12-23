@@ -473,7 +473,7 @@ export function updateAccessibilityProperties(view: View) {
 		for (const view of _pendingViews) {
 			if (!view.nativeViewProtected) continue;
 			setAccessibilityDelegate(view);
-			if (!view._hasDefaultAccessibilityContentDescription || view._androidContentDescriptionNeedsUpdate === true) {
+			if (!view._hasDefaultAccessibilityContentDescription || view._androidContentDescriptionUpdated === true) {
 				updateContentDescription(view);
 			}
 		}
