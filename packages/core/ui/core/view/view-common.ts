@@ -183,7 +183,7 @@ export abstract class ViewCommon extends ViewBase {
 
 	public readonly _gestureObservers = {} as Record<GestureTypes, Array<GesturesObserver>>;
 
-	_androidContentDescriptionNeedsUpdate?: boolean;
+	_androidContentDescriptionUpdated?: boolean;
 
 	get css(): string {
 		const scope = this._styleScope;

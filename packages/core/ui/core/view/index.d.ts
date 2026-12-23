@@ -348,7 +348,7 @@ export abstract class View extends ViewCommon {
 	/**
 	 * Internal use only. This is used to limit the number of updates to android.view.View.setContentDescription()
 	 */
-	_androidContentDescriptionNeedsUpdate?: boolean;
+	_androidContentDescriptionUpdated?: boolean;
 
 	/**
 	 * Internal use only. Determine if the view has a default contentDescription

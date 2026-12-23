@@ -1115,18 +1115,18 @@ export class View extends ViewCommon {
 	}
 
 	[accessibilityValueProperty.setNative](value: string): void {
-		this._androidContentDescriptionNeedsUpdate = true;
-		updateContentDescription(this, true);
+		this._androidContentDescriptionUpdated = true;
+		updateContentDescription(this);
 	}
 
 	[accessibilityLabelProperty.setNative](value: string): void {
-		this._androidContentDescriptionNeedsUpdate = true;
-		updateContentDescription(this, true);
+		this._androidContentDescriptionUpdated = true;
+		updateContentDescription(this);
 	}
 
 	[accessibilityHintProperty.setNative](value: string): void {
-		this._androidContentDescriptionNeedsUpdate = true;
-		updateContentDescription(this, true);
+		this._androidContentDescriptionUpdated = true;
+		updateContentDescription(this);
 	}
 
 	[accessibilityHiddenProperty.setNative](value: boolean): void {
