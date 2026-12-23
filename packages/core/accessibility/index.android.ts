@@ -570,7 +570,9 @@ export function updateContentDescription(view: any /* View */, forceUpdate?: boo
 
 export function applyContentDescription(view: any /* View */, forceUpdate?: boolean) {
 	let androidView = view.nativeViewProtected as android.view.View;
-	if (!androidView || (androidView instanceof android.widget.TextView && !view._androidContentDescriptionUpdated)) {
+	// a text view says its text, unless it has an accessibilityLabel: the label then replaces the text (an icon button's glyph says nothing)
+	const isTextView = androidView instanceof android.widget.TextView;
+	if (!androidView || (isTextView && !view.accessibilityLabel && !view._androidContentDescriptionUpdated)) {
 		return null;
 	}
 
@@ -615,7 +617,7 @@ export function applyContentDescription(view: any /* View */, forceUpdate?: bool
 
 		contentDescriptionBuilder.push(`${view.accessibilityValue}`);
 	} else if (textValue) {
-		if (textValue !== view.accessibilityLabel) {
+		if (textValue !== view.accessibilityLabel && !(isTextView && view.accessibilityLabel)) {
 			if (Trace.isEnabled()) {
 				Trace.write(`${cls} - don't have accessibilityValue - use 'text' value`, Trace.categories.Accessibility);
 			}

@@ -1116,17 +1116,17 @@ export class View extends ViewCommon {
 
 	[accessibilityValueProperty.setNative](value: string): void {
 		this._androidContentDescriptionNeedsUpdate = true;
-		updateContentDescription(this);
+		updateContentDescription(this, true);
 	}
 
 	[accessibilityLabelProperty.setNative](value: string): void {
 		this._androidContentDescriptionNeedsUpdate = true;
-		updateContentDescription(this);
+		updateContentDescription(this, true);
 	}
 
 	[accessibilityHintProperty.setNative](value: string): void {
 		this._androidContentDescriptionNeedsUpdate = true;
-		updateContentDescription(this);
+		updateContentDescription(this, true);
 	}
 
 	[accessibilityHiddenProperty.setNative](value: boolean): void {
