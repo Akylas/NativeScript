@@ -61,6 +61,8 @@ export { Page, PageBase } from './page';
 export type { NavigatedData } from './page';
 export { Placeholder } from './placeholder';
 export type { CreateViewEventData } from './placeholder';
+export { addOverlay, removeOverlay, hasOverlay } from './overlay';
+export type { OverlayOptions } from './overlay';
 export { Progress } from './progress';
 export { ProxyViewContainer } from './proxy-view-container';
 export { Repeater } from './repeater';
