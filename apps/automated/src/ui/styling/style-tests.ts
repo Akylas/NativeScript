@@ -370,7 +370,7 @@ export function test_where_pseudo_class_selector_zero_specificity() {
 export function test_structural_pseudo_class_selectors() {
 	const page = helper.getClearCurrentPage();
 	page.style.color = unsetValue;
-	page.css = 'Button:first-child { color: red; } Button:last-child { background-color: blue; } Button:only-child { border-width: 3; }';
+	page.css = 'Button:first-child { color: red; } Button:last-child { background-color: blue; } Button:only-child { opacity: 0.5; }';
 
 	const stack = new StackLayout();
 	page.content = stack;
@@ -381,13 +381,13 @@ export function test_structural_pseudo_class_selectors() {
 	// A single child is first, last and only.
 	helper.assertViewColor(first, '#FF0000');
 	helper.assertViewBackgroundColor(first, '#0000FF');
-	TKUnit.assertEqual(first.style.borderTopWidth, 3, 'only-child');
+	TKUnit.assertEqual(first.style.opacity, 0.5, 'only-child');
 
 	// The siblings are re-evaluated when a child is added.
 	stack.addChild(second);
 	helper.assertViewColor(first, '#FF0000');
 	TKUnit.assert(first.style.backgroundColor === undefined, 'first is no longer the last child');
-	TKUnit.assert(first.style.borderTopWidth === undefined, 'first is no longer the only child');
+	TKUnit.assertEqual(first.style.opacity, 1, 'first is no longer the only child');
 	TKUnit.assert(second.style.color === undefined, 'second is not the first child');
 	helper.assertViewBackgroundColor(second, '#0000FF');
 
@@ -402,7 +402,7 @@ export function test_structural_pseudo_class_selectors() {
 	stack.removeChild(second);
 	helper.assertViewColor(first, '#FF0000');
 	helper.assertViewBackgroundColor(first, '#0000FF');
-	TKUnit.assertEqual(first.style.borderTopWidth, 3, 'only-child again');
+	TKUnit.assertEqual(first.style.opacity, 0.5, 'only-child again');
 }
 
 export function test_nth_child_pseudo_class_selectors() {
