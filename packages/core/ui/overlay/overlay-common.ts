@@ -60,13 +60,22 @@ export class OverlayRegistry {
 	}
 
 	/**
-	 * A window is in front: shows the overlays that are not on screen.
+	 * A window is in front: shows the overlays that are not on screen. Every overlay is tried, the first error is thrown at the end.
 	 */
 	mountPending(): void {
-		for (const entry of this.entries) {
+		let failure: { error: unknown } | undefined;
+		for (const entry of [...this.entries]) {
 			if (!entry.mounted) {
-				this.mount(entry);
+				try {
+					this.mount(entry);
+				} catch (error) {
+					// one overlay that cannot be shown must not keep the others off the screen
+					failure ??= { error };
+				}
 			}
+		}
+		if (failure) {
+			throw failure.error;
 		}
 	}
 

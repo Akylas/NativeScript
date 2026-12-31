@@ -39,36 +39,56 @@ function attempt(action: () => void) {
 	}
 }
 
+function dismantle(host: GridLayout, content: android.view.ViewGroup, view: View) {
+	attempt(() => host.callUnloaded());
+	attempt(() => content.removeView(host.nativeViewProtected));
+	attempt(() => androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(host.nativeViewProtected, null));
+	// the view has no parent again: it can be added to another overlay or window
+	attempt(() => {
+		if (view.parent === host) {
+			host.removeChild(view);
+		}
+	});
+	host._isAddedToNativeVisualTree = false;
+	attempt(() => host._tearDownUI(true));
+}
+
 const registry = new OverlayRegistry({
 	mount(entry) {
 		const activity = Application.android.foregroundActivity;
-		const content = activity?.findViewById(android.R.id.content) as android.view.ViewGroup;
+		const content = activity && !activity.isFinishing() && !activity.isDestroyed() ? (activity.findViewById(android.R.id.content) as android.view.ViewGroup) : null;
 		if (!content) {
 			return false;
 		}
 		const host = new GridLayout();
 		// a touch no overlay view takes goes to the page under the overlay
 		host.isPassThroughParentEnabled = true;
-		host.addChild(entry.view);
-		// same as a page: the overlay views get the css of the app
-		host._updateStyleScope();
-		host._setupAsRootView(activity);
-		host._isAddedToNativeVisualTree = true;
-		const nativeView = host.nativeViewProtected as android.view.ViewGroup;
-		if (entry.options.safeArea !== false || entry.options.avoidKeyboard) {
-			androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(
-				nativeView,
-				new androidx.core.view.OnApplyWindowInsetsListener({
-					onApplyWindowInsets(_view, insets) {
-						applyInsets(host, entry.options, insets);
-						return insets;
-					},
-				}),
-			);
+		try {
+			host.addChild(entry.view);
+			// same as a page: the overlay views get the css of the app
+			host._updateStyleScope();
+			host._setupAsRootView(activity);
+			host._isAddedToNativeVisualTree = true;
+			const nativeView = host.nativeViewProtected as android.view.ViewGroup;
+			if (entry.options.safeArea !== false || entry.options.avoidKeyboard) {
+				androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(
+					nativeView,
+					new androidx.core.view.OnApplyWindowInsetsListener({
+						onApplyWindowInsets(_view, insets) {
+							applyInsets(host, entry.options, insets);
+							return insets;
+						},
+					}),
+				);
+			}
+			host.callLoaded();
+			content.addView(nativeView, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+			androidx.core.view.ViewCompat.requestApplyInsets(nativeView);
+		} catch (error) {
+			// nothing is left half set up: the view has no parent again
+			dismantle(host, content, entry.view);
+			throw error;
 		}
-		host.callLoaded();
-		content.addView(nativeView, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
-		androidx.core.view.ViewCompat.requestApplyInsets(nativeView);
 		mounted.set(entry, { host, content, activity });
 		return true;
 	},
@@ -78,13 +98,7 @@ const registry = new OverlayRegistry({
 			return;
 		}
 		mounted.delete(entry);
-		const { host, content } = overlay;
-		attempt(() => host.callUnloaded());
-		attempt(() => content.removeView(host.nativeViewProtected));
-		// the view has no parent again: it can be added to another overlay or window
-		attempt(() => host.removeChild(entry.view));
-		host._isAddedToNativeVisualTree = false;
-		attempt(() => host._tearDownUI(true));
+		dismantle(overlay.host, overlay.content, entry.view);
 	},
 });
 
@@ -94,9 +108,11 @@ function listen() {
 		return;
 	}
 	listening = true;
-	Application.android.on(Application.android.activityResumedEvent, () => registry.mountPending());
+	Application.android.on(Application.android.activityResumedEvent, () => attempt(() => registry.mountPending()));
 	Application.android.on(Application.android.activityDestroyedEvent, (args: AndroidActivityEventData) => {
 		registry.unmountWhere((entry) => mounted.get(entry)?.activity === args.activity);
+		// the activity in front may already be another one (it resumed before this one was destroyed), and it has no overlay yet
+		attempt(() => registry.mountPending());
 	});
 }
 

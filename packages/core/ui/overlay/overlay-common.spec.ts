@@ -108,7 +108,7 @@ describe('OverlayRegistry', () => {
 		expect(state.log).toEqual([]);
 	});
 
-	it('takes the views of a window off the screen, keeps them, and shows them again in the order they were added', () => {
+	it('takes the views of a window off the screen, keeps them, and shows them again after the ones that stayed, in the order they were added', () => {
 		const { driver, state } = createDriver();
 		const registry = new OverlayRegistry(driver);
 		const first = createView();
@@ -124,5 +124,36 @@ describe('OverlayRegistry', () => {
 
 		registry.mountPending();
 		expect(state.onScreen).toEqual([second, first, third]);
+	});
+
+	it('tries every pending view when one cannot be shown, then reports the first error', () => {
+		const shown: View[] = [];
+		let broken: View | undefined;
+		let window = false;
+		const registry = new OverlayRegistry({
+			mount(entry: OverlayEntry) {
+				if (!window) {
+					return false;
+				}
+				if (entry.view === broken) {
+					throw new Error('native');
+				}
+				shown.push(entry.view);
+				return true;
+			},
+			unmount() {},
+		});
+		const first = createView();
+		const second = createView();
+		const third = createView();
+		broken = second;
+		registry.add(first);
+		registry.add(second);
+		registry.add(third);
+
+		window = true;
+		expect(() => registry.mountPending()).toThrow('native');
+		expect(shown).toEqual([first, third]);
+		expect(registry.has(second)).toBe(true);
 	});
 });
