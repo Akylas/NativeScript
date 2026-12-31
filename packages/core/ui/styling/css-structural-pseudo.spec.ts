@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 
 import { createSelector } from './css-selector';
-import { StyleScope } from './style-scope';
+import { StyleScope, addTaggedAdditionalCSS, removeTaggedAdditionalCSS } from './style-scope';
+import { parse } from '../../css/reworkcss.js';
 import { StackLayout } from '../layouts/stack-layout';
 import { Label } from '../label';
 import { Button } from '../button';
@@ -92,9 +93,16 @@ describe('structural pseudo-classes', () => {
 });
 
 describe('structural pseudo-classes in a layout', () => {
+	const TAG = 'css-structural-pseudo.spec';
+
+	afterEach(() => {
+		removeTaggedAdditionalCSS(TAG);
+	});
+
 	function layout(css: string) {
+		// StyleScope#css parses asynchronously, so hand the application scope an already parsed AST.
+		addTaggedAdditionalCSS(parse(css, { source: TAG }) as any, TAG);
 		const scope = new StyleScope();
-		scope.css = css;
 
 		const root: any = new StackLayout();
 		root._styleScope = scope;
