@@ -559,6 +559,170 @@ describe('css-selector', () => {
 		expect(selectors.map((sel) => sel.toString().trim())).toEqual(['button', '.login', 'button.login', '#main']);
 	});
 
+	describe('structural pseudo-classes', () => {
+		function createParent(count: number, cssType = 'button'): { parent: any; children: any[] } {
+			const children: any[] = [];
+			const parent: any = {
+				cssType: 'stacklayout',
+				getChildrenCount: () => children.length,
+				getChildAt: (index: number) => children[index],
+				getChildIndex: (child: any) => children.indexOf(child),
+			};
+			for (let i = 0; i < count; i++) {
+				children.push({ cssType, parent });
+			}
+
+			return { parent, children };
+		}
+
+		function matches(selector: string, nodes: any[]): boolean[] {
+			const sel = createSelector(selector);
+
+			return nodes.map((node) => !!sel.match(node));
+		}
+
+		it(':first-child', () => {
+			const { children } = createParent(3);
+			expect(matches('button:first-child', children)).toEqual([true, false, false]);
+		});
+
+		it(':last-child', () => {
+			const { children } = createParent(3);
+			expect(matches('button:last-child', children)).toEqual([false, false, true]);
+		});
+
+		it(':only-child', () => {
+			expect(matches('button:only-child', createParent(1).children)).toEqual([true]);
+			expect(matches('button:only-child', createParent(2).children)).toEqual([false, false]);
+		});
+
+		it('a single child is first, last and only', () => {
+			const { children } = createParent(1);
+			expect(matches(':first-child', children)).toEqual([true]);
+			expect(matches(':last-child', children)).toEqual([true]);
+			expect(matches(':only-child', children)).toEqual([true]);
+		});
+
+		it('counts every child, whatever its type or visibility (as browsers do)', () => {
+			const { parent, children } = createParent(3);
+			children[0].cssType = 'label';
+			children[0].visibility = 'collapse';
+			expect(matches('button:first-child', children)).toEqual([false, false, false]);
+			expect(matches(':first-child', children)).toEqual([true, false, false]);
+			expect(parent.getChildrenCount()).toBe(3);
+		});
+
+		it('follows the children of the parent', () => {
+			const { parent, children } = createParent(2);
+			const added = { cssType: 'button', parent };
+			children.push(added);
+			expect(matches(':last-child', [children[1], added])).toEqual([false, true]);
+			children.splice(0, 1);
+			expect(matches(':first-child', [children[0], children[1]])).toEqual([true, false]);
+			children.splice(1, 1);
+			expect(matches(':only-child', [children[0]])).toEqual([true]);
+		});
+
+		it(':nth-child(an+b)', () => {
+			const { children } = createParent(7);
+			expect(matches(':nth-child(3)', children)).toEqual([false, false, true, false, false, false, false]);
+			expect(matches(':nth-child(odd)', children)).toEqual([true, false, true, false, true, false, true]);
+			expect(matches(':nth-child(even)', children)).toEqual([false, true, false, true, false, true, false]);
+			expect(matches(':nth-child(2n+1)', children)).toEqual([true, false, true, false, true, false, true]);
+			expect(matches(':nth-child( 3n )', children)).toEqual([false, false, true, false, false, true, false]);
+			expect(matches(':nth-child(n+5)', children)).toEqual([false, false, false, false, true, true, true]);
+			expect(matches(':nth-child(-n+2)', children)).toEqual([true, true, false, false, false, false, false]);
+			expect(matches(':nth-child(-2n+5)', children)).toEqual([true, false, true, false, true, false, false]);
+			expect(matches(':nth-child(n)', children)).toEqual([true, true, true, true, true, true, true]);
+			expect(matches(':nth-child(0)', children)).toEqual([false, false, false, false, false, false, false]);
+		});
+
+		it(':nth-last-child(an+b)', () => {
+			const { children } = createParent(5);
+			expect(matches(':nth-last-child(1)', children)).toEqual([false, false, false, false, true]);
+			expect(matches(':nth-last-child(2)', children)).toEqual([false, false, false, true, false]);
+			expect(matches(':nth-last-child(odd)', children)).toEqual([true, false, true, false, true]);
+			expect(matches(':nth-last-child(-n+2)', children)).toEqual([false, false, false, true, true]);
+		});
+
+		it('an invalid :nth-child() argument never matches', () => {
+			const { children } = createParent(3);
+			expect(matches(':nth-child(foo)', children)).toEqual([false, false, false]);
+			expect(matches(':nth-child(2 of .row)', children)).toEqual([false, false, false]);
+			expect(matches(':nth-child()', children)).toEqual([false, false, false]);
+		});
+
+		it('combines with other selectors', () => {
+			const { children } = createParent(3);
+			children[0].cssClasses = new Set(['row']);
+			children[1].cssClasses = new Set(['row']);
+			expect(matches('button.row:first-child', children)).toEqual([true, false, false]);
+			expect(matches('.row:not(:first-child)', children)).toEqual([false, true, false]);
+			expect(matches('stacklayout > button:last-child', children)).toEqual([false, false, true]);
+		});
+
+		it('works inside ancestor selectors', () => {
+			const { parent, children } = createParent(2);
+			const inner = { cssType: 'label', parent: children[0] };
+			const innerOfLast = { cssType: 'label', parent: children[1] };
+			expect(matches('button:first-child label', [inner, innerOfLast])).toEqual([true, false]);
+			expect(parent.getChildrenCount()).toBe(2);
+		});
+
+		it('a parent without a child index lists its children with eachChild', () => {
+			const children: any[] = [];
+			const parent: any = {
+				cssType: 'contentview',
+				eachChild: (callback: (child: any) => boolean) => children.some((child) => !callback(child)),
+			};
+			children.push({ cssType: 'button', parent }, { cssType: 'button', parent });
+			expect(matches(':first-child', children)).toEqual([true, false]);
+			expect(matches(':last-child', children)).toEqual([false, true]);
+		});
+
+		it('a view without a parent is an only child', () => {
+			expect(matches(':first-child', [{ cssType: 'page' }])).toEqual([true]);
+			expect(matches(':only-child', [{ cssType: 'page' }])).toEqual([true]);
+		});
+
+		it('falls back to the plain pseudo-class when the parent cannot list its children', () => {
+			const parent = { cssType: 'custom' };
+			const plain = { cssType: 'button', parent };
+			const flagged = { cssType: 'button', parent, cssPseudoClasses: new Set(['first-child']) };
+			expect(matches(':first-child', [plain, flagged])).toEqual([false, true]);
+		});
+
+		it('prints the selector back', () => {
+			expect(createSelector(':first-child').toString()).toBe(':first-child');
+			expect(createSelector('button:nth-child(2n + 1)').toString()).toContain(':nth-child(2n + 1)');
+		});
+
+		it('is dynamic and tracks the node itself', () => {
+			const { rulesets } = (() => {
+				const parsed = parse(`button:first-child { color: red; }`, { source: 'structural' });
+				const rulesets: RuleSet[] = [];
+				_populateRules(parsed.stylesheet.rules, rulesets, []);
+
+				return { rulesets };
+			})();
+			const scope = new StyleSheetSelectorScope(rulesets);
+			const { children } = createParent(2);
+			const query = scope.query(children[1]);
+			// The selector may match, so it is kept and re-evaluated when the siblings change...
+			expect(query.selectors.length).toBe(1);
+			expect(query.selectors[0].dynamic).toBe(true);
+			// ...and the node is observed for the structural pseudo-class.
+			const changes = query.changeMap.get(children[1]);
+			expect(changes && Array.from(changes.pseudoClasses)).toEqual(['first-child']);
+			expect(query.selectors[0].match(children[1])).toBe(false);
+			expect(query.selectors[0].match(children[0])).toBe(true);
+		});
+
+		it('has the specificity of a pseudo-class', () => {
+			expect(createSelector('button:first-child').specificity).toBe(createSelector('button:highlighted').specificity);
+		});
+	});
+
 	describe('media queries', () => {
 		const { widthDIPs } = Screen.mainScreen;
 

@@ -23,6 +23,7 @@ export interface Node {
 	getChildIndex?(node: Node): number;
 	getChildAt?(index: number): Node;
 	getChildrenCount?(): number;
+	eachChild?(callback: (child: any) => boolean): void;
 }
 
 export interface Declaration {
@@ -191,6 +192,108 @@ function attributeNotifiesChanges(node: Node, attribute: string): boolean {
 	cache.set(attribute, notifies);
 
 	return notifies;
+}
+
+interface SiblingPosition {
+	/** Zero-based index among all the children of the parent. */
+	index: number;
+	count: number;
+}
+
+/**
+ * The position of the node among the children of its parent, or null when the parent cannot enumerate its children.
+ * Every child counts, collapsed ones included, as in browsers (display: none elements count for :first-child).
+ * A node without a parent is the only child of a virtual parent.
+ */
+function getNodeSiblingPosition(node: Node): SiblingPosition | null {
+	const parent = node.parent;
+	if (!parent) {
+		return { index: 0, count: 1 };
+	}
+
+	if (parent.getChildIndex && parent.getChildrenCount) {
+		const index = parent.getChildIndex(node);
+
+		return index < 0 ? null : { index, count: parent.getChildrenCount() };
+	}
+
+	if (parent.eachChild) {
+		let index = -1;
+		let count = 0;
+		parent.eachChild((child) => {
+			if (child === node) {
+				index = count;
+			}
+			count++;
+
+			return true;
+		});
+
+		return index < 0 ? null : { index, count };
+	}
+
+	return null;
+}
+
+let edgeStructuralSelectorsInUse = false;
+let positionalStructuralSelectorsInUse = false;
+
+/**
+ * Whether any structural pseudo-class selector (:first-child, :last-child, :only-child, :nth-child(), :nth-last-child()) was created.
+ * Containers use it to skip the sibling notifications when no style sheet asks for them.
+ */
+export function hasStructuralSelectors(): boolean {
+	return edgeStructuralSelectorsInUse || positionalStructuralSelectorsInUse;
+}
+
+/**
+ * Whether a selector depending on the exact position (:nth-child(), :nth-last-child()) was created.
+ * Otherwise only the first and last two children can change their structural state when the children change.
+ */
+export function hasPositionalStructuralSelectors(): boolean {
+	return positionalStructuralSelectorsInUse;
+}
+
+/** The structural pseudo-classes. A container notifies its children with the event `:<name>` when their position changes. */
+export const STRUCTURAL_PSEUDO_CLASSES: ReadonlyArray<string> = Object.freeze(['first-child', 'last-child', 'only-child', 'nth-child', 'nth-last-child']);
+
+interface NthExpression {
+	a: number;
+	b: number;
+}
+
+const NTH_PATTERN = /^([+-]?\d*)n\s*(?:([+-])\s*(\d+))?$/i;
+
+/** Parses the `an+b` microsyntax, `odd` and `even`. Returns null for anything else (including the `of S` selector list). */
+function parseNthExpression(source: string): NthExpression | null {
+	const text = (source || '').trim().toLowerCase();
+	if (text === 'odd') {
+		return { a: 2, b: 1 };
+	}
+	if (text === 'even') {
+		return { a: 2, b: 0 };
+	}
+	if (/^[+-]?\d+$/.test(text)) {
+		return { a: 0, b: parseInt(text, 10) };
+	}
+	const match = NTH_PATTERN.exec(text);
+	if (!match) {
+		return null;
+	}
+	const a = match[1] === '' || match[1] === '+' ? 1 : match[1] === '-' ? -1 : parseInt(match[1], 10);
+	const b = match[3] ? (match[2] === '-' ? -1 : 1) * parseInt(match[3], 10) : 0;
+
+	return { a, b };
+}
+
+/** Whether `a*n + b` equals `position` for some integer n >= 0. `position` is one-based. */
+function nthMatches({ a, b }: NthExpression, position: number): boolean {
+	if (a === 0) {
+		return position === b;
+	}
+	const n = (position - b) / a;
+
+	return Number.isInteger(n) && n >= 0;
 }
 
 function SelectorProperties(specificity: Specificity, rarity: Rarity, dynamic = false): ClassDecorator {
@@ -458,6 +561,62 @@ export class PseudoClassSelector extends SimpleSelector {
 	public trackChanges(node: Node, map: ChangeAccumulator): void {
 		map.addPseudoClass(node, this.cssPseudoClass);
 	}
+}
+
+/**
+ * :first-child, :last-child, :only-child, :nth-child(an+b) and :nth-last-child(an+b).
+ * They match against the position of the node among all the children of its parent, collapsed children included.
+ * When the parent cannot enumerate its children the selector falls back to the plain pseudo-class set with View.addPseudoClass().
+ */
+export class StructuralPseudoClassSelector extends PseudoClassSelector {
+	constructor(
+		cssPseudoClass: string,
+		private readonly test: (index: number, count: number) => boolean,
+		private readonly argument?: string,
+		positional = false,
+	) {
+		super(cssPseudoClass);
+		if (positional) {
+			positionalStructuralSelectorsInUse = true;
+		} else {
+			edgeStructuralSelectorsInUse = true;
+		}
+	}
+	public toString(): string {
+		return `:${this.cssPseudoClass}${this.argument == null ? '' : `(${this.argument})`}${wrap(this.combinator)}`;
+	}
+	public match(node: Node): boolean {
+		const position = getNodeSiblingPosition(node);
+		if (!position) {
+			return super.match(node);
+		}
+
+		return this.test(position.index, position.count);
+	}
+}
+
+function createStructuralPseudoClassSelector(name: string, data: CSSWhatDataType): SimpleSelector | null {
+	switch (name) {
+		case 'first-child':
+			return new StructuralPseudoClassSelector(name, (index) => index === 0);
+		case 'last-child':
+			return new StructuralPseudoClassSelector(name, (index, count) => index === count - 1);
+		case 'only-child':
+			return new StructuralPseudoClassSelector(name, (index, count) => count === 1);
+		case 'nth-child':
+		case 'nth-last-child': {
+			const argument = typeof data === 'string' ? data.trim() : '';
+			const expression = parseNthExpression(argument);
+			if (!expression) {
+				return new InvalidSelector(new Error(`Invalid :${name}() argument "${argument}".`));
+			}
+			const fromEnd = name === 'nth-last-child';
+
+			return new StructuralPseudoClassSelector(name, (index, count) => nthMatches(expression, fromEnd ? count - index : index + 1), argument, true);
+		}
+	}
+
+	return null;
 }
 
 export abstract class FunctionalPseudoClassSelector extends PseudoClassSelector {
@@ -1044,7 +1203,7 @@ function createSimpleSelectorFromAst(ast: CSSWhatSelector): SimpleSelector {
 			return new NotFunctionalPseudoClassSelector(ast.name, ast.data);
 		}
 
-		return new PseudoClassSelector(ast.name);
+		return createStructuralPseudoClassSelector(ast.name, ast.data) ?? new PseudoClassSelector(ast.name);
 	}
 
 	if (ast.type === 'universal') {

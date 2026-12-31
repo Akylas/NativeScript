@@ -17,6 +17,7 @@ import { profile } from '../../../profiling';
 
 import { DOMNode } from '../../../debugger/dom-types';
 import { applyInlineStyle, CssState, StyleScope } from '../../styling/style-scope';
+import { STRUCTURAL_PSEUDO_CLASSES } from '../../styling/css-selector';
 import { booleanConverter } from './utils';
 
 export { booleanConverter } from './utils';
@@ -904,6 +905,20 @@ export abstract class ViewBase extends Observable {
 
 	private notifyPseudoClassChanged(pseudoClass: string): void {
 		this.notify({ eventName: ':' + pseudoClass, object: this });
+	}
+
+	/**
+	 * @private
+	 * The position of this view among the children of its parent changed: re-evaluates the structural pseudo-classes
+	 * (:first-child, :last-child, :only-child, :nth-child(), :nth-last-child()) of the selectors that matched it.
+	 * Only the views that a selector subscribed to are updated.
+	 */
+	_structuralPseudoClassesChanged(): void {
+		for (const name of STRUCTURAL_PSEUDO_CLASSES) {
+			if (this.hasListeners(':' + name)) {
+				this.notifyPseudoClassChanged(name);
+			}
+		}
 	}
 
 	private pseudoClassAliases = {

@@ -4,9 +4,11 @@ import { View, CustomLayoutView, AddChildFromBuilder } from '../core/view';
 import { booleanConverter, getViewById } from '../core/view-base';
 import { Property } from '../core/properties';
 import { profile } from '../../profiling';
+import { hasPositionalStructuralSelectors, hasStructuralSelectors } from '../styling/css-selector';
 
 export class LayoutBaseCommon extends CustomLayoutView implements LayoutBaseDefinition, AddChildFromBuilder {
 	private _subViews = new Array<View>();
+	private _structureNotificationsSuspended = false;
 
 	public _addChildFromBuilder(name: string, value: any) {
 		if (value instanceof View) {
@@ -43,12 +45,44 @@ export class LayoutBaseCommon extends CustomLayoutView implements LayoutBaseDefi
 		//Overridden
 	}
 
+	/**
+	 * @private
+	 * The children changed (added, removed, inserted: a reorder is a remove and an insert): the views whose position changed
+	 * re-evaluate their structural pseudo-classes. The first and last two children cover :first-child, :last-child and :only-child.
+	 * :nth-child() and :nth-last-child() depend on the exact position and update every child. Nothing happens until a style sheet
+	 * uses one of these selectors.
+	 */
+	_notifyChildrenStructureChanged(): void {
+		if (this._structureNotificationsSuspended || !hasStructuralSelectors()) {
+			return;
+		}
+
+		const count = this._subViews.length;
+		if (hasPositionalStructuralSelectors()) {
+			// Iterate a copy: a style update may add or remove children.
+			this._subViews.slice().forEach((child) => child._structuralPseudoClassesChanged());
+
+			return;
+		}
+
+		const edges = new Set([0, 1, count - 2, count - 1]);
+		const children: View[] = [];
+		edges.forEach((index) => {
+			const child = index >= 0 && index < count ? this._subViews[index] : null;
+			if (child) {
+				children.push(child);
+			}
+		});
+		children.forEach((child) => child._structuralPseudoClassesChanged());
+	}
+
 	@profile
 	public addChild(child: View): void {
 		// TODO: Do we need this method since we have the core logic in the View implementation?
 		this._subViews.push(child);
 		this._addView(child);
 		this._registerLayoutChild(child);
+		this._notifyChildrenStructureChanged();
 	}
 
 	public insertChild(child: View, atIndex: number): boolean {
@@ -59,6 +93,7 @@ export class LayoutBaseCommon extends CustomLayoutView implements LayoutBaseDefi
 			this._addView(child, atIndex);
 			this._registerLayoutChild(child);
 			this._invalidateSiblingCssState(isReattached ? atIndex : atIndex + 1, atIndex + 2);
+			this._notifyChildrenStructureChanged();
 			return true;
 		}
 		return false;
@@ -74,6 +109,7 @@ export class LayoutBaseCommon extends CustomLayoutView implements LayoutBaseDefi
 			this._subViews.splice(index, 1);
 			this._unregisterLayoutChild(child);
 			this._invalidateSiblingCssState(index, index + 1);
+			this._notifyChildrenStructureChanged();
 		}
 	}
 
@@ -98,8 +134,14 @@ export class LayoutBaseCommon extends CustomLayoutView implements LayoutBaseDefi
 	}
 
 	public removeChildren(): void {
-		while (this.getChildrenCount() !== 0) {
-			this.removeChild(this._subViews[this.getChildrenCount() - 1]);
+		// No child is left to notify: skip the per-child notifications.
+		this._structureNotificationsSuspended = true;
+		try {
+			while (this.getChildrenCount() !== 0) {
+				this.removeChild(this._subViews[this.getChildrenCount() - 1]);
+			}
+		} finally {
+			this._structureNotificationsSuspended = false;
 		}
 	}
 

@@ -367,6 +367,68 @@ export function test_where_pseudo_class_selector_zero_specificity() {
 	TKUnit.assert(btnWithNoId.style.color === undefined, 'Color should not have a value');
 }
 
+export function test_structural_pseudo_class_selectors() {
+	const page = helper.getClearCurrentPage();
+	page.style.color = unsetValue;
+	page.css = 'Button:first-child { color: red; } Button:last-child { background-color: blue; } Button:only-child { border-width: 3; }';
+
+	const stack = new StackLayout();
+	page.content = stack;
+	const first = new Button();
+	const second = new Button();
+	stack.addChild(first);
+
+	// A single child is first, last and only.
+	helper.assertViewColor(first, '#FF0000');
+	helper.assertViewBackgroundColor(first, '#0000FF');
+	TKUnit.assertEqual(first.style.borderTopWidth, 3, 'only-child');
+
+	// The siblings are re-evaluated when a child is added.
+	stack.addChild(second);
+	helper.assertViewColor(first, '#FF0000');
+	TKUnit.assert(first.style.backgroundColor === undefined, 'first is no longer the last child');
+	TKUnit.assert(first.style.borderTopWidth === undefined, 'first is no longer the only child');
+	TKUnit.assert(second.style.color === undefined, 'second is not the first child');
+	helper.assertViewBackgroundColor(second, '#0000FF');
+
+	// ...inserted before the first one...
+	const zero = new Button();
+	stack.insertChild(zero, 0);
+	helper.assertViewColor(zero, '#FF0000');
+	TKUnit.assert(first.style.color === undefined, 'first is no longer the first child');
+
+	// ...and removed.
+	stack.removeChild(zero);
+	stack.removeChild(second);
+	helper.assertViewColor(first, '#FF0000');
+	helper.assertViewBackgroundColor(first, '#0000FF');
+	TKUnit.assertEqual(first.style.borderTopWidth, 3, 'only-child again');
+}
+
+export function test_nth_child_pseudo_class_selectors() {
+	const page = helper.getClearCurrentPage();
+	page.style.color = unsetValue;
+	page.css = 'Button:nth-child(2n+1) { color: red; } Button:nth-last-child(1) { background-color: blue; }';
+
+	const stack = new StackLayout();
+	page.content = stack;
+	const buttons = [new Button(), new Button(), new Button()];
+	buttons.forEach((button) => stack.addChild(button));
+
+	helper.assertViewColor(buttons[0], '#FF0000');
+	TKUnit.assert(buttons[1].style.color === undefined, 'second child is even');
+	helper.assertViewColor(buttons[2], '#FF0000');
+	helper.assertViewBackgroundColor(buttons[2], '#0000FF');
+
+	// Collapsed children still count, as in browsers.
+	buttons[0].visibility = 'collapse';
+	helper.assertViewColor(buttons[0], '#FF0000');
+
+	stack.removeChild(buttons[0]);
+	helper.assertViewColor(buttons[1], '#FF0000');
+	TKUnit.assert(buttons[2].style.color === undefined, 'third child became the second');
+}
+
 // State selector tests
 export function test_state_selector() {
 	const page = helper.getClearCurrentPage();
