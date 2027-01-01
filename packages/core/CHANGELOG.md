@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [9.2.4](https://github.com/Akylas/NativeScript/compare/@akylas/nativescript@9.2.3...@akylas/nativescript@9.2.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* **ios:** lay out a transformed view with its own size and let an interactive glass effect react ([d596013](https://github.com/Akylas/NativeScript/commit/d5960133d4cd2403f65f95c5d0b59f4de973b054)), closes [#34](https://github.com/Akylas/NativeScript/issues/34) [#35](https://github.com/Akylas/NativeScript/issues/35)
+
 ### [9.2.3](https://github.com/Akylas/NativeScript/compare/@akylas/nativescript@9.2.2...@akylas/nativescript@9.2.3) (2026-12-23)
 
 
