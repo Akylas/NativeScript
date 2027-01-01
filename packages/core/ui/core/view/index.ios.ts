@@ -123,6 +123,11 @@ export class View extends ViewCommon {
 			this.viewController = null;
 		}
 
+		if (this._glassEffectMeasure) {
+			clearTimeout(this._glassEffectMeasure);
+			this._glassEffectMeasure = null;
+		}
+		this._glassEffectView = null;
 		this._blurEffectView = null;
 		this._cachedFrame = null;
 		this._isLaidOut = false;
@@ -195,7 +200,7 @@ export class View extends ViewCommon {
 			if (this.nativeViewProtected && SDK_VERSION > 10) {
 				// on iOS 11+ it is possible to have a changed layout frame due to safe area insets
 				// get the frame and adjust the position, so that onLayout works correctly
-				position = IOSHelper.getPositionFromFrame(this.nativeViewProtected.frame);
+				position = IOSHelper.getPositionFromFrame(this.getUntransformedFrame());
 			} else {
 				position = { left, top, right, bottom };
 			}
@@ -357,9 +362,20 @@ export class View extends ViewCommon {
 		this._setNativeViewFrame(nativeView, frame);
 	}
 
+	/**
+	 * `UIView.frame` is the bounding box of the transformed view: a scaled view would be laid out with the size of its scaled box.
+	 * The frame without the transform comes from the bounds, the position and the anchor point.
+	 */
+	private getUntransformedFrame(): CGRect {
+		const nativeView = this.nativeViewProtected;
+		const { position, anchorPoint } = nativeView.layer;
+		const size = nativeView.bounds.size;
+		return CGRectMake(position.x - anchorPoint.x * size.width, position.y - anchorPoint.y * size.height, size.width, size.height);
+	}
+
 	public _layoutParent() {
 		if (this.nativeViewProtected) {
-			const frame = this.nativeViewProtected.frame;
+			const frame = this.getUntransformedFrame();
 			const origin = frame.origin;
 			const size = frame.size;
 			const left = layout.toDevicePixels(origin.x);
@@ -1126,14 +1142,21 @@ export class View extends ViewCommon {
 			this._glassEffectView = this._applyGlassEffect(value, {
 				effectType: 'glass',
 				onCreate: (effectView, effect) => {
-					// let touches pass to content
-					effectView.userInteractionEnabled = false;
+					// an interactive effect animates on the touches it receives, which then go up the responder chain to the view.
+					// Otherwise let touches pass to content
+					effectView.userInteractionEnabled = typeof value !== 'string' && !!value?.interactive;
 					effectView.clipsToBounds = true;
+					if (Trace.isEnabled() && this.drawsOwnText()) {
+						Trace.write(`${this} draws its own text: iosGlassEffect is drawn over it. Use a LiquidGlass layout around the view instead.`, Trace.categories.Style, Trace.messageType.warn);
+					}
 					// size & autoresize
 					if (this._glassEffectMeasure) {
 						clearTimeout(this._glassEffectMeasure);
 					}
 					this._glassEffectMeasure = setTimeout(() => {
+						if (!this.nativeViewProtected) {
+							return;
+						}
 						const size = this.nativeViewProtected.bounds.size;
 						effectView.frame = CGRectMake(0, 0, size.width, size.height);
 						effectView.autoresizingMask = UIViewAutoresizing.FlexibleWidth | UIViewAutoresizing.FlexibleHeight;
@@ -1143,11 +1166,20 @@ export class View extends ViewCommon {
 			});
 		} else {
 			// Update existing glass effect view
+			this._glassEffectView.userInteractionEnabled = typeof value !== 'string' && !!value?.interactive;
 			this._applyGlassEffect(value, {
 				effectType: 'glass',
 				targetView: this._glassEffectView,
 			});
 		}
+	}
+
+	/**
+	 * A view drawing its own text has no subview for it: the text is drawn by the view itself, under its subviews.
+	 */
+	private drawsOwnText(): boolean {
+		const nativeView = this.nativeViewProtected;
+		return nativeView instanceof UILabel || nativeView instanceof UITextView || nativeView instanceof UITextField;
 	}
 
 	[iosBlurEffectProperty.setNative](value: BlurEffectStyle) {
